@@ -1,0 +1,76 @@
+# Publica la documentación (docs/index.html) en GitHub Pages.
+#
+# Requisito único (una sola vez): en el repositorio ir a
+#   Settings → Pages → Build and deployment → Source: "GitHub Actions"
+#
+# Se ejecuta en cada push a main que modifique docs/ (o este archivo),
+# y también manualmente desde la pestaña Actions ("Run workflow").
+
+name: Documentación (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+# Permisos mínimos para desplegar en Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un solo despliegue a la vez; no se cancela uno en curso
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Generar sitio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # El script no tiene dependencias: no hace falta npm install.
+      # Regenerar aquí garantiza que el HTML publicado coincide con los .md,
+      # aunque alguien haya olvidado ejecutar el script antes del commit.
+      - name: Regenerar docs/index.html desde los .md
+        run: node docs/generar-index.mjs
+
+      - name: Preparar la carpeta del sitio (_site)
+        run: |
+          mkdir -p _site
+          cp -r docs/. _site/
+          # Herramientas internas de generación: no se publican
+          rm -f _site/index.template.html _site/generar-index.mjs
+          # Desactiva Jekyll: se sirve el HTML tal cual
+          touch _site/.nojekyll
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir el sitio como artefacto
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Desplegar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar
+        id: deployment
+        uses: actions/deploy-pages@v4

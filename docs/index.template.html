@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Patrones de Diseño Agéntico · Documentación</title>
+<!--
+  ⚠️ NO EDITAR docs/index.html A MANO.
+  Este archivo es la plantilla. Tras modificar cualquier .md de docs/, regenerar con:
+      node docs/generar-index.mjs
+-->
+<style>
+  :root {
+    --bg: #f7f7f4;
+    --surface: #ffffff;
+    --surface-2: #f0efea;
+    --text: #1d1f23;
+    --muted: #5d6270;
+    --border: #e1dfd8;
+    --accent: #0f766e;
+    --accent-soft: #d8efeb;
+    --warn: #b45309;
+    --warn-soft: #fdf1dc;
+    --code-bg: #f3f2ee;
+    --sidebar: #15181d;
+    --sidebar-text: #c9ccd3;
+    --sidebar-muted: #7d828d;
+    --sidebar-active: #22272f;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #111317;
+    --surface: #171a1f;
+    --surface-2: #1d2127;
+    --text: #e4e6ea;
+    --muted: #9aa0ab;
+    --border: #2a2f37;
+    --accent: #2dd4bf;
+    --accent-soft: #123b37;
+    --warn: #f59e0b;
+    --warn-soft: #3a2a10;
+    --code-bg: #1c2026;
+    --sidebar: #0c0e11;
+    --sidebar-active: #1b1f25;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 24px; }
+  body {
+    margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text);
+    line-height: 1.6; font-size: 15.5px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+  aside.sidebar {
+    background: var(--sidebar); color: var(--sidebar-text);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 22px 14px 28px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; cursor: pointer; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #14b8a6, #0f766e); color: #fff; font-weight: 700; font-family: var(--mono);
+  }
+  .brand-title { font-weight: 650; color: #fff; font-size: 15px; line-height: 1.2; }
+  .brand-sub { font-size: 12px; color: var(--sidebar-muted); }
+  .search {
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #2a2f37;
+    background: #1b1f25; color: #e4e6ea; font: inherit; font-size: 14px;
+  }
+  .search::placeholder { color: #6b717c; }
+  .nav-group { margin-top: 6px; }
+  .nav-group h4 {
+    margin: 10px 8px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--sidebar-muted); font-weight: 600;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px;
+    color: var(--sidebar-text); font-size: 14px; cursor: pointer;
+  }
+  .nav-item:hover { background: var(--sidebar-active); text-decoration: none; }
+  .nav-item.active { background: var(--sidebar-active); color: #fff; box-shadow: inset 3px 0 0 #2dd4bf; }
+  .nav-item .icon { width: 20px; text-align: center; }
+  .nav-item .key {
+    margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--sidebar-muted);
+    border: 1px solid #2f343c; border-radius: 4px; padding: 0 5px;
+  }
+  .nav-item .hits { margin-left: auto; font-size: 11px; background: #0f766e; color: #fff; border-radius: 10px; padding: 0 7px; }
+  .nav-item.hidden { display: none; }
+  .sidebar-footer { margin-top: auto; padding: 0 8px; display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .sidebar .btn { background: #1b1f25; color: var(--sidebar-text); border-color: #2a2f37; }
+  .btn:hover { border-color: var(--accent); }
+
+  main { padding: 36px clamp(20px, 4vw, 56px) 80px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; }
+  main.no-toc { grid-template-columns: minmax(0, 1fr); }
+  article { max-width: 920px; min-width: 0; }
+  nav.toc { position: sticky; top: 24px; align-self: start; font-size: 13px; max-height: calc(100vh - 48px); overflow-y: auto; }
+  nav.toc h5 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  nav.toc a { display: block; color: var(--muted); padding: 3px 0 3px 10px; border-left: 2px solid var(--border); }
+  nav.toc a.lvl3 { padding-left: 22px; font-size: 12.5px; }
+  nav.toc a:hover { color: var(--accent); border-left-color: var(--accent); text-decoration: none; }
+  .menu-toggle { display: none; }
+
+  @media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr); } nav.toc { display: none; } }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.sidebar { position: fixed; z-index: 20; width: 280px; transform: translateX(-100%); transition: transform .2s; }
+    aside.sidebar.open { transform: none; }
+    .menu-toggle { display: inline-block; position: fixed; top: 12px; left: 12px; z-index: 30; }
+    main { padding-top: 64px; }
+  }
+
+  /* ---------- Contenido markdown ---------- */
+  article h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 18px; letter-spacing: -.01em; }
+  article h2 { font-size: 1.45rem; margin: 44px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  article h3 { font-size: 1.15rem; margin: 30px 0 10px; }
+  article h4 { margin: 22px 0 8px; }
+  article p, article li { color: var(--text); }
+  article hr { border: none; border-top: 1px dashed var(--border); margin: 40px 0; }
+  article table {
+    border-collapse: collapse; width: 100%; margin: 14px 0 20px; font-size: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    display: block; overflow-x: auto;
+  }
+  article th, article td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  article th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  article tr:last-child td { border-bottom: none; }
+  article code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  article pre {
+    position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5;
+  }
+  article pre code { background: none; padding: 0; font-size: inherit; }
+  .copy-btn {
+    position: absolute; top: 8px; right: 8px; font-size: 11.5px; padding: 3px 8px; opacity: 0; transition: opacity .15s;
+  }
+  article pre:hover .copy-btn { opacity: 1; }
+  article blockquote {
+    margin: 16px 0; padding: 10px 16px; border-left: 4px solid var(--accent);
+    background: var(--accent-soft); border-radius: 0 8px 8px 0;
+  }
+  article blockquote p { margin: 6px 0; }
+  article blockquote.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .mermaid-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; margin: 16px 0 22px; overflow-x: auto; box-shadow: var(--shadow);
+  }
+  .mermaid-wrap pre.mermaid { background: none; border: none; margin: 0; padding: 0; text-align: center; font-family: var(--sans); }
+  .mermaid-wrap .mermaid-error { color: var(--warn); font-size: 13px; white-space: pre-wrap; text-align: left; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .pager a {
+    flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--surface);
+  }
+  .pager a:hover { border-color: var(--accent); text-decoration: none; }
+  .pager small { display: block; color: var(--muted); font-size: 12px; }
+  .pager .next { text-align: right; }
+
+  /* ---------- Portada ---------- */
+  .hero { padding: 10px 0 8px; }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+  .hero h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 8px 0 12px; }
+  .hero p.lead { font-size: 1.1rem; color: var(--muted); max-width: 700px; margin: 0 0 22px; }
+  .stack { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .chip { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 14px 0 26px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 14px;
+    cursor: pointer; transition: border-color .15s, transform .15s; box-shadow: var(--shadow); color: var(--text);
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); text-decoration: none; }
+  .card .top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .card .num { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .card .key { margin-left: auto; font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; color: var(--muted); }
+  .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .card .tradeoff { margin-top: 10px; font-size: 12.5px; display: flex; gap: 12px; color: var(--muted); }
+  .card .tradeoff b { color: var(--text); font-weight: 600; }
+  .steps-run { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0 24px; }
+  .run-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .run-step .n { font-family: var(--mono); color: var(--accent); font-size: 12px; }
+  .run-step code { display: block; margin-top: 6px; font-size: 12.5px; word-break: break-all; }
+  .warn-box { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 12px 16px; margin: 20px 0; }
+  .search-results .result { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; }
+  .search-results .result:hover { border-color: var(--accent); }
+  .search-results .snippet { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  mark { background: #fde68a; color: #1d1f23; border-radius: 2px; padding: 0 2px; }
+  .flash { animation: flash 1.6s ease; }
+  @keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+</style>
+</head>
+<body>
+<button class="btn menu-toggle" id="menuToggle" aria-label="Abrir menú">☰ Menú</button>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand" data-route="">
+      <div class="brand-logo">AP</div>
+      <div>
+        <div class="brand-title">Patrones Agénticos</div>
+        <div class="brand-sub">TypeScript · AI SDK v7 · Zod</div>
+      </div>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Buscar…  (tecla /)" autocomplete="off" />
+    <div id="nav"></div>
+    <div class="sidebar-footer">
+      <button class="btn" id="themeBtn" title="Cambiar tema">🌓 Tema</button>
+      <button class="btn" id="printBtn" title="Imprimir / PDF">🖨️</button>
+    </div>
+  </aside>
+  <main id="main">
+    <article id="content"></article>
+    <nav class="toc" id="toc"></nav>
+  </main>
+</div>
+
+<script type="module">
+import { marked } from 'https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js';
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+const SECTIONS = /*__SECTIONS__*/[];
+const DOCS = /*__DOCS__*/{};
+
+const ORDER = SECTIONS.flatMap((s) => s.items);
+const byId = Object.fromEntries(ORDER.map((i) => [i.id, i]));
+const $ = (sel) => document.querySelector(sel);
+const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// --------------------------------------------------------------------------
+// Tema
+// --------------------------------------------------------------------------
+const savedTheme = localStorage.getItem('ap-theme');
+const initialTheme = savedTheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.dataset.theme = initialTheme;
+
+function initMermaid() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: dark ? 'dark' : 'default',
+    securityLevel: 'loose',
+    fontFamily: 'Segoe UI, system-ui, sans-serif',
+    flowchart: { htmlLabels: true, curve: 'basis' },
+    sequence: { mirrorActors: false },
+  });
+}
+initMermaid();
+
+$('#themeBtn').addEventListener('click', async () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('ap-theme', next);
+  initMermaid();
+  await renderMermaid(document.querySelectorAll('pre.mermaid'));
+});
+$('#printBtn').addEventListener('click', () => window.print());
+
+// --------------------------------------------------------------------------
+// Markdown → HTML
+// --------------------------------------------------------------------------
+// Slugs iguales a los de GitHub, para que los enlaces #ancla de los .md funcionen.
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-');
+}
+
+marked.use({
+  gfm: true,
+  renderer: {
+    heading({ tokens, depth, text }) {
+      const id = slugify(text.replace(/`/g, ''));
+      return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+    },
+    code({ text, lang }) {
+      if (lang === 'mermaid') {
+        return `<div class="mermaid-wrap"><pre class="mermaid" data-src="${escapeHtml(text)}">${escapeHtml(text)}</pre></div>`;
+      }
+      return `<pre><code class="language-${escapeHtml(lang ?? '')}">${escapeHtml(text)}</code></pre>`;
+    },
+  },
+});
+
+let mermaidCounter = 0;
+async function renderMermaid(nodes) {
+  for (const node of nodes) {
+    const src = node.dataset.src;
+    try {
+      const { svg } = await mermaid.render(`mmd-${++mermaidCounter}`, src);
+      node.innerHTML = svg;
+    } catch (error) {
+      node.innerHTML = `<div class="mermaid-error">⚠️ No se pudo renderizar el diagrama:\n${escapeHtml(String(error?.message ?? error))}</div>`;
+      console.error('[docs] Error de Mermaid', error, src);
+    }
+  }
+}
+
+// Resuelve un href relativo de un .md al id de documento interno.
+function resolveDocLink(href, currentId) {
+  if (/^[a-z]+:/i.test(href) || href.startsWith('#')) return null;
+  const url = new URL(href, `http://docs.local/${currentId}`);
+  let path = decodeURIComponent(url.pathname.replace(/^\//, ''));
+  if (path === 'index.html' || path === '') return { id: '', hash: url.hash.slice(1) };
+  if (!path.endsWith('.md')) return null;
+  path = path.slice(0, -3);
+  if (!(path in DOCS)) return null;
+  return { id: path, hash: decodeURIComponent(url.hash.slice(1)) };
+}
+
+function decorate(container, currentId) {
+  // Enlaces entre documentos → rutas internas
+  container.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (href.startsWith('#')) {
+      a.addEventListener('click', (e) => { e.preventDefault(); scrollToAnchor(decodeURIComponent(href.slice(1))); });
+      return;
+    }
+    const target = resolveDocLink(href, currentId);
+    if (target) {
+      a.setAttribute('href', `#/${target.id}${target.hash ? '#' + target.hash : ''}`);
+    } else if (/^https?:/.test(href)) {
+      a.target = '_blank'; a.rel = 'noopener';
+    }
+  });
+  // Botón copiar en bloques de código
+  container.querySelectorAll('pre:not(.mermaid)').forEach((pre) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn copy-btn'; btn.textContent = 'Copiar';
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText);
+      btn.textContent = '¡Copiado!'; setTimeout(() => (btn.textContent = 'Copiar'), 1200);
+    });
+    pre.appendChild(btn);
+  });
+  // Citas de advertencia
+  container.querySelectorAll('blockquote').forEach((bq) => {
+    if (/^\s*⚠️/.test(bq.textContent)) bq.classList.add('warn');
+  });
+}
+
+function buildToc(container) {
+  const heads = [...container.querySelectorAll('h2, h3')];
+  const toc = $('#toc');
+  if (heads.length < 3) { toc.innerHTML = ''; $('#main').classList.add('no-toc'); return; }
+  $('#main').classList.remove('no-toc');
+  toc.innerHTML = '<h5>En esta página</h5>' + heads
+    .map((h) => `<a href="#" data-anchor="${h.id}" class="lvl${h.tagName[1]}">${escapeHtml(h.textContent)}</a>`)
+    .join('');
+  toc.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', (e) => { e.preventDefault(); scrollToAnchor(a.dataset.anchor); }));
+}
+
+function scrollToAnchor(anchor) {
+  if (!anchor) return;
+  const el = document.getElementById(anchor);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+// --------------------------------------------------------------------------
+// Barra lateral
+// --------------------------------------------------------------------------
+function buildNav() {
+  $('#nav').innerHTML = `
+    <div class="nav-group">
+      <a class="nav-item" data-route=""><span class="icon">🏠</span>Inicio</a>
+    </div>` + SECTIONS.map((s) => `
+    <div class="nav-group">
+      <h4>${s.group}</h4>
+      ${s.items.map((i) => `
+        <a class="nav-item" data-route="${i.id}">
+          <span class="icon">${i.icon}</span>${i.title}
+          ${i.key ? `<span class="key">${i.key}</span>` : ''}
+        </a>`).join('')}
+    </div>`).join('');
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-route]');
+  if (!el) return;
+  e.preventDefault();
+  location.hash = `#/${el.dataset.route}`;
+  $('#sidebar').classList.remove('open');
+});
+$('#menuToggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+// --------------------------------------------------------------------------
+// Búsqueda
+// --------------------------------------------------------------------------
+const searchInput = $('#search');
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement !== searchInput) { e.preventDefault(); searchInput.focus(); }
+  if (e.key === 'Escape' && document.activeElement === searchInput) { searchInput.value = ''; runSearch(); }
+});
+searchInput.addEventListener('input', () => runSearch());
+
+function runSearch() {
+  const q = searchInput.value.trim().toLowerCase();
+  document.querySelectorAll('#nav .nav-item').forEach((item) => {
+    item.classList.remove('hidden');
+    item.querySelector('.hits')?.remove();
+    const key = item.querySelector('.key'); if (key) key.style.display = '';
+  });
+  if (q.length < 2) { if (location.hash.startsWith('#/?q=')) route(); return; }
+
+  const results = [];
+  for (const item of ORDER) {
+    const text = DOCS[item.id];
+    const lower = text.toLowerCase();
+    let count = 0, idx = lower.indexOf(q), first = idx;
+    while (idx !== -1) { count++; idx = lower.indexOf(q, idx + q.length); }
+    const navItem = document.querySelector(`#nav .nav-item[data-route="${item.id}"]`);
+    if (!count) { navItem?.classList.add('hidden'); continue; }
+    const key = navItem?.querySelector('.key'); if (key) key.style.display = 'none';
+    navItem?.insertAdjacentHTML('beforeend', `<span class="hits">${count}</span>`);
+    const start = Math.max(0, first - 70);
+    const raw = text.slice(start, first + q.length + 90).replace(/[#*`|>\-]+/g, ' ').replace(/\s+/g, ' ');
+    const snippet = escapeHtml(raw).replace(new RegExp(escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`);
+    results.push({ item, count, snippet });
+  }
+  results.sort((a, b) => b.count - a.count);
+  $('#main').classList.add('no-toc'); $('#toc').innerHTML = '';
+  $('#content').innerHTML = `
+    <h1>Resultados para “${escapeHtml(searchInput.value.trim())}”</h1>
+    <div class="search-results">
+      ${results.length ? results.map((r) => `
+        <div class="result" data-route="${r.item.id}">
+          <strong>${r.item.icon} ${r.item.title}</strong> <small style="color:var(--muted)">· ${r.count} coincidencia${r.count > 1 ? 's' : ''}</small>
+          <div class="snippet">…${r.snippet}…</div>
+        </div>`).join('') : '<p>Sin resultados.</p>'}
+    </div>`;
+}
+
+// --------------------------------------------------------------------------
+// Portada
+// --------------------------------------------------------------------------
+const PATTERN_CARDS = [
+  { id: 'patrones/01-tool-use', n: '01', key: '1', name: 'Tool use', desc: 'El modelo consulta un catálogo real con findCourses en lugar de inventar precios.', buys: 'datos reales', costs: '+1–2 pasos' },
+  { id: 'patrones/02-planning', n: '02', key: '2', name: 'Planning', desc: 'Plan → ejecución paso a paso → síntesis, para no perder restricciones cruzadas (héroes vs villanos).', buys: 'restricciones', costs: 'N llamadas' },
+  { id: 'patrones/03-reflection', n: '03', key: '3', name: 'Reflection', desc: 'Sin reflexión vs reflexión ingenua vs rúbrica. Un juez programático dice la verdad.', buys: 'calidad', costs: 'iteraciones' },
+  { id: 'patrones/04-react', n: '04', key: '4a·4b·4c', name: 'ReAct', desc: 'Pensar → actuar → observar: organigrama, clima de Ottawa (API real) y caso detective.', buys: 'adaptación', costs: '1 llamada/paso' },
+  { id: 'patrones/05-prompt-chaining', n: '05', key: '5', name: 'Prompt chaining', desc: 'Eslabones de modelo + gate de código para un anuncio de ≤ 280 caracteres, con fallback.', buys: 'garantía', costs: 'reintentos' },
+  { id: 'patrones/06-plan-and-execute', n: '06', key: '6', name: 'Plan-and-Execute', desc: 'Plan completo en una llamada, ejecución por código. Barato, pero ciego a resultados intermedios.', buys: 'coste bajo', costs: 'adaptabilidad' },
+];
+
+const HOME_DIAGRAM = `flowchart LR
+    U(["Alumno"]) -->|"npm run dev -- n"| M["main.ts<br/>menú OPTIONS"]
+    M -->|"import() dinámico"| P["patterns/NN/*.ts<br/>xxxMain()"]
+    P --> A["Variante A<br/>SIN patrón"]
+    P --> B["Variante B/C<br/>CON patrón"]
+    A & B --> G["generateText<br/>ai v7"]
+    G --> MOD["model<br/>helpers/selected-model.ts"]
+    MOD --> API[("API del LLM")]
+    G -->|"onStepEnd"| T["createTracer<br/>steps · tokens"]
+    A & B --> J["Juez programático<br/>score"]
+    T & J --> C["console.table<br/>COMPARATIVA"]`;
+
+function renderHome() {
+  document.title = 'Patrones de Diseño Agéntico · Documentación';
+  $('#main').classList.add('no-toc'); $('#toc').innerHTML = '';
+  $('#content').innerHTML = `
+    <section class="hero">
+      <div class="eyebrow">Curso · Patrones de diseño agénticos</div>
+      <h1>Patrones de Diseño Agéntico</h1>
+      <p class="lead">Un laboratorio por patrón: cada uno ejecuta la misma tarea <b>sin</b> y <b>con</b> el patrón,
+      mide el coste (pasos y tokens) y, cuando se puede, deja que un <b>juez programático</b> diga quién acertó.</p>
+      <div class="stack">
+        <span class="chip">TypeScript strict · ESM</span><span class="chip">AI SDK v7</span><span class="chip">Zod</span>
+        <span class="chip">Anthropic · Groq · OpenAI · Google · Ollama</span><span class="chip">Diagramas UML (Mermaid)</span>
+      </div>
+    </section>
+
+    <h2 id="patrones">Los patrones</h2>
+    <div class="cards">
+      ${PATTERN_CARDS.map((c) => `
+        <a class="card" data-route="${c.id}">
+          <div class="top"><span class="num">${c.n}</span><span class="key">npm run dev -- ${c.key.split('·')[0]}</span></div>
+          <h3>${c.name}</h3>
+          <p>${c.desc}</p>
+          <div class="tradeoff"><span>Compra: <b>${c.buys}</b></span><span>Cuesta: <b>${c.costs}</b></span></div>
+        </a>`).join('')}
+    </div>
+
+    <h2 id="como-funciona">Cómo funciona el proyecto</h2>
+    <div class="mermaid-wrap"><pre class="mermaid" data-src="${escapeHtml(HOME_DIAGRAM)}"></pre></div>
+
+    <h2 id="empezar">Empezar en 4 pasos</h2>
+    <div class="steps-run">
+      <div class="run-step"><span class="n">01</span><br/>Copiar variables de entorno<code>cp .env.template .env</code></div>
+      <div class="run-step"><span class="n">02</span><br/>Poner la API key del proveedor activo<code>ANTHROPIC_API_KEY=sk-ant-…</code></div>
+      <div class="run-step"><span class="n">03</span><br/>Instalar dependencias<code>npm install</code></div>
+      <div class="run-step"><span class="n">04</span><br/>Probar la conexión y elegir patrón<code>npm run dev -- 0</code></div>
+    </div>
+    <div class="warn-box">⚠️ <b>Cada ejecución hace llamadas reales y de pago al modelo.</b> El proveedor se elige en
+      <code>src/helpers/selected-model.ts</code> (activo: Anthropic <code>claude-haiku-4-5</code>).</div>
+
+    <h2 id="ruta">Ruta de lectura</h2>
+    <div class="cards">
+      ${SECTIONS[0].items.concat(SECTIONS[2].items.slice(0, 2)).map((i) => `
+        <a class="card" data-route="${i.id}"><h3>${i.icon} ${i.title}</h3>
+        <p>${escapeHtml(firstParagraph(DOCS[i.id]))}</p></a>`).join('')}
+    </div>`;
+  renderMermaid($('#content').querySelectorAll('pre.mermaid'));
+}
+
+function firstParagraph(md) {
+  const para = md.split(/\n\s*\n/).find((p) => /^[A-ZÁÉÍÓÚÑ¿*]/.test(p.trim()) && !p.trim().startsWith('|'));
+  return (para ?? '').replace(/[*`#>]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 170) + '…';
+}
+
+// --------------------------------------------------------------------------
+// Router
+// --------------------------------------------------------------------------
+async function route() {
+  const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  const [id, anchor] = raw.split('#');
+
+  document.querySelectorAll('#nav .nav-item').forEach((el) =>
+    el.classList.toggle('active', el.dataset.route === (id ?? '')));
+
+  if (searchInput.value) { searchInput.value = ''; runSearch(); }
+
+  if (!id || !(id in DOCS)) {
+    renderHome();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  const container = $('#content');
+  container.innerHTML = marked.parse(DOCS[id]);
+  decorate(container, id);
+
+  const idx = ORDER.findIndex((i) => i.id === id);
+  const prev = ORDER[idx - 1], next = ORDER[idx + 1];
+  container.insertAdjacentHTML('beforeend', `
+    <div class="pager">
+      ${prev ? `<a data-route="${prev.id}"><small>← Anterior</small>${prev.icon} ${prev.title}</a>` : '<span></span>'}
+      ${next ? `<a class="next" data-route="${next.id}"><small>Siguiente →</small>${next.icon} ${next.title}</a>` : '<span></span>'}
+    </div>`);
+
+  buildToc(container);
+  document.title = `${byId[id].title} · Patrones Agénticos`;
+  window.scrollTo(0, 0);
+  await renderMermaid(container.querySelectorAll('pre.mermaid'));
+  if (anchor) scrollToAnchor(anchor);
+}
+
+buildNav();
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
