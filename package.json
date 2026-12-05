@@ -10,7 +10,7 @@
     "watch": "tsx watch --env-file=.env src/main.ts"
   },
   "keywords": [],
-  "author": "Nicolas Ruz Figueroa",
+  "author": "Nicolas Ruz F",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
