@@ -36,6 +36,11 @@ const SECTIONS = [
       { id: 'patrones/04-react', title: '04 · ReAct', icon: '🔁', key: '4a·4b·4c' },
       { id: 'patrones/05-prompt-chaining', title: '05 · Prompt chaining', icon: '⛓️', key: '5' },
       { id: 'patrones/06-plan-and-execute', title: '06 · Plan-and-Execute', icon: '📋', key: '6' },
+      { id: 'patrones/07-code-act', title: '07 · CodeAct', icon: '💻', key: '7' },
+      { id: 'patrones/08-routing', title: '08 · Routing', icon: '🔀', key: '8' },
+      { id: 'patrones/09-orchestrator-workers', title: '09 · Orchestrator-Workers', icon: '🎼', key: '9' },
+      { id: 'patrones/10-parallelization', title: '10 · Parallelization', icon: '⚡', key: '10' },
+      { id: 'patrones/11-human-in-the-loop', title: '11 · Human-in-the-loop', icon: '🙋', key: '11' },
     ],
   },
   {

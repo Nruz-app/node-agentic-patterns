@@ -27,7 +27,55 @@ Cada patrón es un **laboratorio**: ejecuta la misma tarea **sin** el patrón y 
 5. Ejecutar el proyecto `npm run dev`
 6. Elegir en el menú de la terminal el patrón a ejecutar (o pasarlo directo: `npm run dev -- 2`). Para agregar un patrón nuevo, añadirlo al objeto `OPTIONS` en `main.ts`
 
-> ⚠️ **Ejecutar un patrón hace llamadas reales (y de pago) al modelo.** Los laboratorios con bucles pueden hacer más de 10 llamadas por ejecución.
+> ⚠️ **Ejecutar un patrón hace llamadas reales (y de pago) al modelo.** Los laboratorios con bucles o varios agentes pueden hacer más de 10 llamadas por ejecución. El `10` necesita `RAWG_API_KEY` y el `11` una terminal interactiva.
+
+## Los patrones en un minuto
+
+Cada patrón en dos frases: **qué es** y **el caso del laboratorio**. La explicación completa (analogía, diagrama sencillo, paso a paso, palabras clave y código) está en su página de [`docs/patrones/`](./docs/patrones/).
+
+### 1 · Tool use — consultar en vez de inventar
+**Qué es:** el modelo puede pedir que se ejecuten funciones (herramientas) para obtener datos que no conoce.
+**Caso:** un alumno pregunta cuánto cuestan juntos los cursos de TypeScript y Docker con un 20 % de descuento. Sin herramientas el modelo inventa precios; con `findCourses` consulta el catálogo y responde **30.38 USD y 36 horas**. → [Ver patrón](./docs/patrones/01-tool-use.md)
+
+### 2 · Planning — planificar antes de actuar
+**Qué es:** el modelo escribe primero una lista de pasos, resuelve cada uno por separado y al final lo integra todo.
+**Caso:** recapturar a 7 villanos con 5 héroes, cada uno con su especialidad y sus horas. De un tirón se rompen reglas (horas, orden); paso a paso las restricciones sobreviven. → [Ver patrón](./docs/patrones/02-planning.md)
+
+### 3 · Reflection — revisar el propio trabajo con una rúbrica
+**Qué es:** el modelo genera un borrador, lo critica requisito por requisito y lo reescribe corrigiendo solo lo que falla.
+**Caso:** un briefing de 120 palabras sobre Mirror Master con 6 requisitos. Preguntarle "¿está bien?" no mejora nada (se aprueba solo); con rúbrica y evidencia literal llega a 6–7 de 7. → [Ver patrón](./docs/patrones/03-reflection.md)
+
+### 4 · ReAct — pensar, actuar, observar y repetir
+**Qué es:** el agente investiga en un ciclo: piensa qué le falta, usa **una** herramienta, observa el resultado y decide el siguiente paso.
+**Casos:** (4a) subir por la cadena de jefes hasta quien pueda aprobar 1.900.000; (4b) detectar que "Ottawa" devolvió Illinois y no Canadá; (4c) descartar a Mister Freeze (está en custodia) y encontrar a Killer Frost en el muelle 9. → [Ver patrón](./docs/patrones/04-react.md)
+
+### 5 · Prompt chaining — eslabones con controles de código
+**Qué es:** la tarea se divide en llamadas encadenadas, y entre ellas un *gate* de código verifica el resultado y dice exactamente qué falla.
+**Caso:** un anuncio para X de 240–280 caracteres. El modelo no sabe contar caracteres; `text.length` sí: el gate le dice "te sobran 32" y, si no lo logra en 4 intentos, un `slice` lo garantiza. → [Ver patrón](./docs/patrones/05-prompt-chaining.md)
+
+### 6 · Plan-and-Execute — el modelo planifica, el código ejecuta
+**Qué es:** el modelo escribe de una vez la lista de herramientas que hay que llamar; el código la ejecuta sin volver a consultarlo.
+**Caso:** informes de la prisión. Si se sabe de antemano qué consultar, gana por coste; si un paso depende de otro ("solo los que tengan 2+ incidentes"), planifica a ciegas y pierde frente a ReAct. → [Ver patrón](./docs/patrones/06-plan-and-execute.md)
+
+### 7 · CodeAct — la acción es un programa
+**Qué es:** en vez de pedir herramientas una a una (JSON), el modelo escribe código que se ejecuta en un *sandbox* y hace el bucle de una vez.
+**Caso:** repartir 12 villanos entre 5 héroes. Con herramientas atómicas hacen falta ~30 pasos y solo hay 10; con código basta un paso. El lab también muestra por qué `node:vm` no es seguridad real. → [Ver patrón](./docs/patrones/07-code-act.md)
+
+### 8 · Routing — clasificar y transferir
+**Qué es:** un *router* decide una sola vez qué especialista atiende la petición y se retira; el especialista solo ve sus instrucciones y su herramienta.
+**Caso:** la centralita de DevTalles reparte 6 llamadas entre ventas, soporte y facturación. El coste por llamada no crece aunque haya 30 departamentos. → [Ver patrón](./docs/patrones/08-routing.md)
+
+### 9 · Orchestrator-Workers — delegar en varios e integrar
+**Qué es:** un orquestador divide la petición, delega cada parte en un *worker* especializado, ve lo que vuelve y redacta una sola respuesta.
+**Caso:** una llamada pide a la vez factura corregida, acceso a la cuenta y un descuento. El router resuelve 1 de 3; el orquestador, 3 de 3. → [Ver patrón](./docs/patrones/09-orchestrator-workers.md)
+
+### 10 · Parallelization — varias tareas a la vez
+**Qué es:** se planifican tareas independientes, se ejecutan todas en paralelo (`Promise.all`) y se integran los resultados.
+**Caso:** "¿qué juegos salen en los próximos 90 días para Nintendo, PC, PlayStation y Xbox?" con la API real de RAWG. Cuatro búsquedas tardan lo que la más lenta; el integrador evita repetir los juegos multiplataforma. → [Ver patrón](./docs/patrones/10-parallelization.md)
+
+### 11 · Human-in-the-loop — una persona aprueba lo importante
+**Qué es:** el agente propone acciones; una regla decide cuáles necesitan firma humana y el programa se pausa para pedirla.
+**Caso:** dos reembolsos. El de 17.99 USD (5 días) se ejecuta solo; el de 299 USD (180 días, fuera de plazo) se detiene y te pregunta por consola si lo apruebas. → [Ver patrón](./docs/patrones/11-human-in-the-loop.md)
 
 ## Patrones incluidos
 
@@ -41,6 +89,11 @@ Cada patrón es un **laboratorio**: ejecuta la misma tarea **sin** el patrón y 
 | `4c` | ReAct — detective | `src/patterns/04-reAct/reAct-detective.ts` | Pensamiento → acción → observación para descartar la hipótesis obvia | [📄](./docs/patrones/04-react.md#4c--detective-descartar-hipótesis) |
 | `5` | Prompt chaining | `src/patterns/05-prompt-chaining/prompt-chaining.ts` | Gate de código + reintentos acotados + fallback para un anuncio de ≤ 280 caracteres | [📄](./docs/patrones/05-prompt-chaining.md) |
 | `6` | Plan-and-Execute | `src/patterns/06-plan-and-execute/plan-execute.ts` | Plan completo en una llamada, ejecución por código; cuándo gana y cuándo pierde frente a ReAct | [📄](./docs/patrones/06-plan-and-execute.md) |
+| `7` | CodeAct | `src/patterns/07-code-act/code-act.ts` | La acción es código ejecutable (`node:vm`) en vez de JSON: un paso donde las tools atómicas no alcanzan | [📄](./docs/patrones/07-code-act.md) |
+| `8` | Routing | `src/patterns/08-routing/multi-routing.ts` | Centralita: un clasificador decide una vez a qué departamento (con tools disjuntas) va la llamada | [📄](./docs/patrones/08-routing.md) |
+| `9` | Orchestrator-Workers | `src/patterns/09-orchestrator/orchestrator.ts` | Una llamada que necesita tres departamentos: el router resuelve 1 de 3, el orquestador delega y mantiene el control | [📄](./docs/patrones/09-orchestrator-workers.md) |
+| `10` | Parallelization | `src/patterns/10-parallelization/parallelization.ts` | Planificar → fan-out de workers en paralelo → integrar (API real RAWG, requiere `RAWG_API_KEY`) | [📄](./docs/patrones/10-parallelization.md) |
+| `11` | Human-in-the-loop | `src/patterns/11-human-loop/human-loop.ts` | Gate condicional: la misma tool de reembolso se ejecuta sola o pide aprobación humana por consola (interactivo) | [📄](./docs/patrones/11-human-in-the-loop.md) |
 | `0` | Verificar conexión | `src/actions/get-message-model.ts` | Comprueba que la API key y el modelo funcionan | [📄](./docs/02-helpers-y-utilidades.md#actionsget-message-modelts--verificación-de-conexión) |
 
 ¿Cuál usar? → [Comparativa y árbol de decisión](./docs/07-comparativa-de-patrones.md)
@@ -68,6 +121,8 @@ Más detalle en [Arquitectura](./docs/01-arquitectura.md).
 ```
 agentic-patterns/
 ├── docs/                          ← documentación (Markdown + index.html)
+│   ├── 00…08-*.md                 ← visión general, arquitectura, guía, comparativa, glosario
+│   └── patrones/                  ← una página por patrón (01 … 11)
 └── src/
     ├── main.ts                    ← menú interactivo (OPTIONS)
     ├── actions/
@@ -83,7 +138,12 @@ agentic-patterns/
         ├── 03-reflection/
         ├── 04-reAct/              ← reAct-loop · reAct-tarea · reAct-detective
         ├── 05-prompt-chaining/
-        └── 06-plan-and-execute/
+        ├── 06-plan-and-execute/
+        ├── 07-code-act/
+        ├── 08-routing/
+        ├── 09-orchestrator/
+        ├── 10-parallelization/
+        └── 11-human-loop/
 ```
 
 ## Scripts

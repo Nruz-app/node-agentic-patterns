@@ -9,15 +9,59 @@
 | **Variantes** | A) sin planificación · B) con planificación (plan → ejecución por pasos → síntesis) |
 | **Juez programático** | No (checklist manual impresa en consola) |
 
-## 1. ¿Qué es?
+## 1. ¿Qué es el patrón Planning?
 
-El modelo **descompone la tarea en pasos ANTES de ejecutar**. Luego cada paso se resuelve por separado y arrastra su resultado al siguiente. Al final, una llamada integra todo.
+Planning permite que un agente de IA resuelva una tarea con **muchas restricciones** dividiéndola primero en pasos: el modelo **escribe un plan antes de actuar**, después resuelve cada paso por separado (arrastrando lo ya resuelto) y al final **integra** todo en una respuesta.
+
+> **En una línea:** planificar → resolver paso a paso → sintetizar.
+
+## 2. Una analogía
+
+Organizar una mudanza. Si lo haces "de un tirón" olvidas que el sofá no entra por la puerta o que el camión solo está libre por la mañana. Si primero haces una lista (medir, reservar camión, embalar, cargar en orden), cada restricción tiene su momento.
+
+## 3. ¿Qué problema resuelve?
+
+- **Sin el patrón:** el modelo intenta resolverlo todo en una sola respuesta y **pierde restricciones por el camino**: asigna un héroe que no sirve, se pasa de horas u olvida el orden.
+- **Con el patrón:** cada paso atiende **una sola cosa** y lleva consigo lo resuelto antes, así las restricciones sobreviven hasta el final.
 
 > *"Sin planificación, el modelo intenta resolver todo de una vez y pierde restricciones por el camino: manda un héroe que no contrarresta el poder del villano, se pasa de las horas disponibles, o captura a un villano después de que otro ya haya liberado a media prisión."*
 
-## 2. El escenario
+## 4. Diagrama sencillo
 
-### Villanos (`VILLAINS`)
+```mermaid
+flowchart LR
+    T["Tarea con<br/>restricciones"] --> P["1 · Plan<br/>lista de pasos"]
+    P --> E["2 · Resolver<br/>paso a paso"]
+    E -->|"lo resuelto pasa<br/>al siguiente paso"| E
+    E --> S["3 · Síntesis<br/>respuesta final"]
+```
+
+## 5. Caso práctico del laboratorio
+
+**La situación:** se han fugado **7 villanos** de una prisión de máxima seguridad y hay **5 héroes**. Cada villano solo cae ante una especialidad (fuego, luz, tecnología, telequinesis), cada operación cuesta 2 horas del héroe y cada héroe tiene un presupuesto de horas. Además, **Mirror Master puede liberar a los demás**, así que debe caer primero.
+
+**La trampa:** hay 3 villanos de *luz* y Green Lantern solo tiene horas para 2. El tercero solo lo puede cubrir **Superman** (`fuego|luz`); si se gasta en Mister Freeze, el operativo se rompe.
+
+**Paso a paso con Planning:**
+
+1. **Plan:** el modelo, con la orden *"NO resuelvas el operativo todavía"*, devuelve una lista de pasos (identificar quién libera a otros, emparejar especialidades, calcular horas, ordenar…).
+2. **Ejecución:** el código recorre la lista; en cada llamada el modelo recibe la misión, *"Resuelto hasta ahora"* y *"Paso actual"*, y resuelve **solo ese paso**.
+3. **Síntesis:** una última llamada junta los resultados parciales en el operativo final (orden y asignaciones).
+
+## 6. Los casos: sin patrón vs con patrón
+
+| Variante | Qué hace | Resultado típico | Por qué |
+|----------|----------|------------------|---------|
+| **A) Sin planificación** | Una sola llamada con toda la misión | Rompe alguna regla (horas, especialidad, orden) | Demasiadas restricciones cruzadas a la vez |
+| **B) Con planificación** | Plan (`Output.object`) → N llamadas, una por paso → síntesis | Operativo que respeta las reglas | Cada restricción se atiende en su propio paso |
+
+---
+
+## En detalle
+
+### El escenario
+
+#### Villanos (`VILLAINS`)
 
 | Alias | Poder | Solo lo detiene | Amenaza | Libera a otros* |
 |-------|-------|-----------------|:------:|:---:|
@@ -31,7 +75,7 @@ El modelo **descompone la tarea en pasos ANTES de ejecutar**. Luego cada paso se
 
 \* `freesOthers` **no aparece** en el texto del escenario: el modelo tiene que **deducirlo** leyendo el poder de Mirror Master.
 
-### Héroes (`HEROES`)
+#### Héroes (`HEROES`)
 
 | Alias | Especialidad | Horas | Operaciones posibles (2 h c/u) |
 |-------|--------------|:----:|:---:|
@@ -41,14 +85,14 @@ El modelo **descompone la tarea en pasos ANTES de ejecutar**. Luego cada paso se
 | Jean Grey | telequinesis | 3 | 1 |
 | Superman | fuego \| luz | 2 | 1 |
 
-### Las 4 restricciones cruzadas
+#### Las 4 restricciones cruzadas
 
 1. Cada villano solo cae ante **una especialidad** concreta.
 2. Cada héroe tiene un **límite de horas** (presupuesto individual; pueden operar en paralelo).
 3. Cada operación consume **2 horas** del héroe asignado.
 4. **Mirror Master debe ir primero** (puede liberar a los demás), luego por prioridad de amenaza.
 
-### ✅ Una solución válida
+#### ✅ Una solución válida
 
 ```mermaid
 flowchart LR
@@ -79,9 +123,9 @@ flowchart LR
 
 **La trampa:** hay **3 villanos de luz** y Green Lantern solo puede con 2. El tercero requiere darse cuenta de que **Superman** (`fuego|luz`) cubre luz. Si Superman se gasta en Mister Freeze, el operativo deja de ser viable. Es exactamente el tipo de restricción que se pierde al resolver "de un tirón".
 
-## 3. Flujo de las variantes
+### Flujo de las variantes
 
-### A) Sin planificación
+#### A) Sin planificación
 
 ```mermaid
 flowchart LR
@@ -89,7 +133,7 @@ flowchart LR
     R --> V["⚠️ Checklist manual:<br/>¿Mirror Master primero?<br/>¿especialidad correcta?<br/>¿orden de amenaza?<br/>¿horas excedidas?"]
 ```
 
-### B) Con planificación — 3 fases
+#### B) Con planificación — 3 fases
 
 ```mermaid
 sequenceDiagram
@@ -121,7 +165,7 @@ sequenceDiagram
     C->>T: summary() → steps, totalTokens
 ```
 
-### El esquema del plan
+#### El esquema del plan
 
 ```ts
 const planSchema = z.object({
@@ -143,7 +187,7 @@ Un plan típico generado:
 5. Ordenar las operaciones (Mirror Master primero, luego por amenaza).
 6. Verificar viabilidad.
 
-## 4. Comparativa
+### Comparativa
 
 | | Sin planificación | Con planificación |
 |---|:---:|:---:|
@@ -153,7 +197,7 @@ Un plan típico generado:
 
 > *"Planificar cuesta más llamadas y más tokens. Lo que compra es que las restricciones sobrevivan hasta el final. Si no hay restricciones que perder, no compra nada."*
 
-## 5. Diferencias con otros patrones
+### Diferencias con otros patrones
 
 | Patrón | ¿Quién ejecuta cada paso? | ¿El plan se adapta? |
 |--------|---------------------------|---------------------|
@@ -161,7 +205,7 @@ Un plan típico generado:
 | [Plan-and-Execute (06)](./06-plan-and-execute.md) | El **código** ejecuta herramientas | No |
 | [ReAct (04)](./04-react.md) | No hay plan: decide tras cada observación | Sí |
 
-## 6. Observaciones del código
+### Observaciones del código
 
 > 🔎 **Cuidado con la precedencia del operador ternario** al construir el prompt de cada paso. Una versión anterior del código tenía:
 >
@@ -182,7 +226,70 @@ Un plan típico generado:
 
 > ℹ️ El comentario de bloque que muestra el escenario no incluye a Superman, pero `HEROES` sí lo contiene y se envía al modelo.
 
-## 7. Ejercicios propuestos
+---
+
+## 7. Palabras clave del patrón
+
+### Conceptos
+
+| Término | Qué significa | Dónde está en el código |
+|---------|---------------|-------------------------|
+| **Plan** | Lista ordenada de pasos que el modelo produce antes de resolver | `buildPlan()` → `output.steps` |
+| **Paso (`goal`, `reason`)** | Qué resuelve el paso y por qué va en esa posición | `planSchema` |
+| **Salida estructurada** | El modelo devuelve JSON validado por un esquema Zod | `output: Output.object({ schema: planSchema })` |
+| **Hallazgos (findings)** | Resultado de cada paso, que se arrastra a los siguientes | `findings.push(...)` |
+| **Síntesis** | Llamada final que integra los resultados parciales | Fase 3 de `withPlanning()` |
+| **Restricción cruzada** | Regla que depende de otra (horas × especialidad × orden) | Reglas de `MISSION` |
+| **Tracer compartido** | Un solo `createTracer` para sumar el coste de todas las llamadas | `tracer` en `withPlanning()` |
+
+### Frases clave que guían al modelo
+
+| Frase (literal del código) | Dónde | Qué consigue |
+|----------------------------|-------|--------------|
+| *"Eres un estratega. NO resuelvas el operativo todavía."* | `instructions` de `buildPlan` | Separa planificar de resolver |
+| *"Solo descomponlo en pasos ordenados, donde cada paso dependa del resultado del anterior."* | `instructions` de `buildPlan` | Pasos encadenados, no una lista suelta |
+| *"Pasos ordenados. Cada paso resuelve UNA sola cosa"* | `.describe()` de `steps` | Pasos pequeños y enfocados |
+| *"¿Por qué es necesario? y ¿Por qué va en esta posición?"* | `.describe()` de `reason` | Obliga a justificar el orden |
+| *"Resuelve únicamente el paso indicado. No te adelantes a los siguientes pasos ni des el operativo final."* | `instructions` de cada paso | Evita que el modelo vuelva a resolverlo todo de golpe |
+| *"Resuelto hasta ahora: …" / "Paso actual: …"* | `prompt` de cada paso | Memoria explícita entre pasos |
+| *"Integra los resultados parciales en un operativo final. Se concreto: Orden de intervención y de prioridades."* | `instructions` de la síntesis | Cierra con una respuesta única |
+| *"Si el operativo no es viable con los recursos disponibles, dilo."* | `MISSION` | Salida honesta si no hay solución |
+
+## 8. En código (AI SDK v7)
+
+```ts
+// Fase 1: plan como dato
+const { output } = await generateText({
+  model, prompt: MISSION,
+  output: Output.object({ schema: planSchema }),
+  instructions: 'Eres un estratega. NO resuelvas el operativo todavía. …',
+});
+
+// Fase 2: un paso por llamada, arrastrando lo resuelto
+for (const step of output.steps) {
+  const { text } = await generateText({
+    model,
+    instructions: 'Resuelve únicamente el paso indicado. …',
+    prompt: `Misión original: ${MISSION}\n\n` +
+            (findings.length ? `Resuelto hasta ahora: ${findings.join('\n----\n')}\n\n` : '') +
+            `Paso actual: ${step.goal}`,
+  });
+  findings.push(`[${step.goal}]\n ${text.trim()}`);
+}
+
+// Fase 3: síntesis
+await generateText({ model, instructions: 'Integra los resultados parciales…', prompt: … });
+```
+
+## 9. Cuándo usarlo
+
+| ✅ Úsalo cuando | ❌ No hace falta cuando |
+|-----------------|-------------------------|
+| Hay varias restricciones que se cruzan | La tarea es corta y sin reglas que se pisen |
+| Los pasos se pueden conocer de antemano | El camino depende de lo que se descubra → [ReAct](./04-react.md) |
+| Cada paso necesita razonamiento del modelo | Los pasos son llamadas a herramientas que el código puede ejecutar → [Plan-and-Execute](./06-plan-and-execute.md) |
+
+## 10. Ejercicios propuestos
 
 1. Reintroduce a propósito el error del ternario (el paso actual solo en el primer paso) y compara el operativo final con la versión corregida.
 2. Quita a Superman de `HEROES`: el operativo pasa a ser **inviable**. ¿Lo detecta cada variante? (La regla "Si el operativo no es viable, dilo" existe para esto.)

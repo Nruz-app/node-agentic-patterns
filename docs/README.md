@@ -18,8 +18,13 @@ Esta carpeta documenta **todo el proyecto**: para qué sirve, cómo está constr
 | 7 | [04 · ReAct](./patrones/04-react.md) | Bucle pensar → actuar → observar (3 laboratorios) |
 | 8 | [05 · Prompt chaining](./patrones/05-prompt-chaining.md) | Eslabones de modelo + *gates* de código |
 | 9 | [06 · Plan-and-Execute](./patrones/06-plan-and-execute.md) | Plan completo en una llamada, ejecución por código |
-| 10 | [Comparativa de patrones](./07-comparativa-de-patrones.md) | Cuándo usar cada uno: tabla y árbol de decisión |
-| 11 | [Glosario](./08-glosario.md) | Términos clave del curso |
+| 10 | [07 · CodeAct](./patrones/07-code-act.md) | La acción es un programa que se ejecuta en un sandbox |
+| 11 | [08 · Routing](./patrones/08-routing.md) | Clasificar una vez y transferir al especialista |
+| 12 | [09 · Orchestrator-Workers](./patrones/09-orchestrator-workers.md) | Un orquestador delega en varios workers e integra |
+| 13 | [10 · Parallelization](./patrones/10-parallelization.md) | Planificar, ejecutar en paralelo e integrar |
+| 14 | [11 · Human-in-the-loop](./patrones/11-human-in-the-loop.md) | Una persona aprueba lo que se sale de la política |
+| 15 | [Comparativa de patrones](./07-comparativa-de-patrones.md) | Cuándo usar cada uno: tabla y árbol de decisión |
+| 16 | [Glosario](./08-glosario.md) | Términos clave del curso |
 
 ## Estructura de esta carpeta
 
@@ -41,8 +46,17 @@ docs/
     ├── 03-reflection.md
     ├── 04-react.md
     ├── 05-prompt-chaining.md
-    └── 06-plan-and-execute.md
+    ├── 06-plan-and-execute.md
+    ├── 07-code-act.md
+    ├── 08-routing.md
+    ├── 09-orchestrator-workers.md
+    ├── 10-parallelization.md
+    └── 11-human-in-the-loop.md
 ```
+
+## Estructura de cada página de patrón
+
+Todas las páginas de `patrones/` siguen la misma plantilla: **1.** ¿Qué es? · **2.** Analogía · **3.** ¿Qué problema resuelve? · **4.** Diagrama sencillo · **5.** Caso práctico del laboratorio · **6.** Los casos (sin vs con patrón) · *En detalle* · **7.** Palabras clave del patrón · **8.** En código · **9.** Cuándo usarlo · **10.** Ejercicios. Ver [Visión general](./00-vision-general.md#cómo-leer-la-página-de-cada-patrón).
 
 ## Mantener `index.html` actualizado
 

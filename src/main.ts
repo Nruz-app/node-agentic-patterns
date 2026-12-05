@@ -56,6 +56,41 @@ const OPTIONS: Record<string, Option> = {
         await import('./patterns/06-plan-and-execute/plan-execute.js')
       ).planAndExecuteMain(),
   },
+  '7': {
+    label: 'CodeAct — el modelo escribe código en vez de JSON (node:vm)',
+    run: async () =>
+      (
+        await import('./patterns/07-code-act/code-act.js')
+      ).codeActMain(),
+  },
+  '8': {
+    label: 'Routing — centralita: clasificar y transferir una sola vez',
+    run: async () =>
+      (
+        await import('./patterns/08-routing/multi-routing.js')
+      ).routingMain(),
+  },
+  '9': {
+    label: 'Orchestrator-Workers — una llamada, tres departamentos',
+    run: async () =>
+      (
+        await import('./patterns/09-orchestrator/orchestrator.js')
+      ).orchestratorWorkersMain(),
+  },
+  '10': {
+    label: 'Parallelization — plan + fan-out + integración (API RAWG)',
+    run: async () =>
+      (
+        await import('./patterns/10-parallelization/parallelization.js')
+      ).parallelizationMain(),
+  },
+  '11': {
+    label: 'Human-in-the-loop — aprobación condicional de reembolsos (interactivo)',
+    run: async () =>
+      (
+        await import('./patterns/11-human-loop/human-loop.js')
+      ).humanInTheLoopMain(),
+  },
   '0': {
     label: 'Probar conexión con el modelo',
     run: async () =>
@@ -72,7 +107,12 @@ let choice = process.argv[2];
 
 if (!choice) {
   console.log('Patrones disponibles:'.blue);
-  for (const [key, { label }] of Object.entries(OPTIONS)) {
+  // JS ordena primero las claves numéricas ('0', '10'…) y después las de
+  // texto ('4a'…); se reordena para que el menú salga en orden natural.
+  const entries = Object.entries(OPTIONS).sort(([a], [b]) =>
+    a.localeCompare(b, undefined, { numeric: true })
+  );
+  for (const [key, { label }] of entries) {
     console.log(`  ${key.yellow}) ${label}`);
   }
 

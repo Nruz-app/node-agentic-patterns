@@ -8,9 +8,67 @@
 | 4b | `src/patterns/04-reAct/reAct-tarea.ts` | `4b` | `reActWeatherMain()` | Resultado **válido pero equivocado**: observar y corregir con **otra** acción |
 | 4c | `src/patterns/04-reAct/reAct-detective.ts` | `4c` | `reActDetectiveMain()` | **Descartar una hipótesis** a mitad de camino |
 
-## ¿Qué es ReAct?
+## 1. ¿Qué es el patrón ReAct?
 
-Un bucle que intercala razonamiento y acción:
+ReAct (*Reasoning + Acting*) permite que un agente de IA **investigue un problema mediante un ciclo repetitivo**:
+
+1. **Pensar** — ¿qué sé hasta ahora y qué me falta?
+2. **Actuar** — usar **una** herramienta para conseguir lo que falta.
+3. **Observar** — leer el resultado y compararlo con lo que se pidió.
+4. **Repetir** — con lo observado, decidir la siguiente acción… hasta cumplir la **condición de cierre**.
+
+La clave es que la siguiente acción se decide **después** de ver el resultado de la anterior. Por eso sirve cuando el camino no se conoce de antemano.
+
+> **En una línea:** pensar → actuar → observar → (volver a pensar) → responder.
+
+## 2. Una analogía
+
+Un **detective**. No escribe toda la investigación el primer día: interroga a un testigo, escucha lo que dice y, según eso, decide a quién visitar después. Si una pista contradice su sospecha, la descarta y sigue otra.
+
+## 3. ¿Qué problema resuelve?
+
+- **Sin el patrón:** el modelo responde con lo que "parece" (la hipótesis obvia, el primer resultado) o no sabe cuántos pasos dar.
+- **Con el patrón:** el modelo **observa** cada resultado y **cambia de rumbo** si hace falta: sube otro nivel en el organigrama, corrige una ciudad equivocada o descarta a un sospechoso.
+
+## 4. Diagrama sencillo
+
+```mermaid
+flowchart LR
+    P["Pensar"] --> A["Actuar<br/>1 herramienta"]
+    A --> O["Observar<br/>resultado"]
+    O -->|"aún falta algo"| P
+    O -->|"condición de cierre"| R["Responder"]
+```
+
+## 5. Casos prácticos del laboratorio (resumen)
+
+| Lab | Situación | Por qué hace falta ReAct | Respuesta correcta |
+|:-:|-----------|--------------------------|--------------------|
+| **4a** | Ana necesita aprobar un gasto de 1.900.000. Hay que subir por su cadena de jefes hasta alguien con límite suficiente | Nadie sabe cuántos niveles hay: cada ficha solo dice quién es el siguiente jefe | **Juan Peña**, CEO - Founder (6 consultas) |
+| **4b** | "¿Qué clima hace en Ottawa, **Canadá**?" | El geocodificador devuelve primero Ottawa, **Illinois**, con un aviso. Hay que **observar** y corregir | El clima real de Ottawa, Ontario |
+| **4c** | Robaron un diamante y la sala quedó cubierta de hielo | La hipótesis obvia (Mister Freeze) es falsa: está en custodia. Hay que descartarla | **Killer Frost**, escondida en el muelle 9 |
+
+**Paso a paso del 4c (el detective):**
+
+1. *Pienso:* necesito los detalles → *Actúo:* `consultarIncidente("robo-museo")` → *Observo:* hielo y una tarjeta con un copo de nieve.
+2. *Pienso:* el hielo apunta a Mister Freeze, pero hay que verificarlo → `consultarExpediente("Mister Freeze")` → *Observo:* **en custodia** → descartado.
+3. `consultarExpediente("Captain Cold")` → nunca deja tarjetas → descartado.
+4. `consultarExpediente("Killer Frost")` → su firma es la tarjeta con copo de nieve → nueva hipótesis.
+5. `consultarCamaras("muelle 9")` → entró hace 2 h y no ha salido → **condición de cierre**: ubicación actual confirmada.
+
+## 6. Los casos: sin patrón vs con patrón
+
+| Lab | Sin ReAct | Con ReAct |
+|:-:|-----------|-----------|
+| **4a** | Sin `stopWhen` hay un solo step: inventa un aprobador o se queda en EMP-2 | Sube nivel a nivel hasta que el límite cubre el importe |
+| **4b** | *"No cuestiones los resultados"*: da el clima de Ottawa, Illinois (fluido, seguro y falso) | Lee el `warning`, llama a `listCityMatches`, elige Canadá y consulta el clima correcto |
+| **4c** | Sin herramientas: responde "Mister Freeze" (0–1 / 3) | Descarta hipótesis y responde Killer Frost en el muelle 9 (3 / 3) |
+
+---
+
+## En detalle
+
+### El ciclo en el AI SDK
 
 ```mermaid
 stateDiagram-v2
@@ -38,9 +96,9 @@ En el AI SDK, ReAct es `generateText` con `tools` + `stopWhen`: el SDK ya implem
 
 ---
 
-## 4a · Cadena de aprobación (organigrama)
+### 4a · Cadena de aprobación (organigrama)
 
-### Escenario
+#### Escenario
 
 Un gasto necesita aprobación. Se sube por la jerarquía hasta encontrar a alguien con límite suficiente. **El jefe de cada persona solo aparece dentro de su propia ficha**, así que nadie sabe cuántos escalones hay hasta subirlos.
 
@@ -59,14 +117,14 @@ flowchart BT
 
 **Petición:** Ana Ruiz (EMP-1) necesita aprobación para un gasto de `AMOUNT_USD`. ¿Quién es la **primera** persona de su cadena cuyo límite cubra el importe?
 
-### ✅ Respuesta correcta
+#### ✅ Respuesta correcta
 
 | `AMOUNT_USD` | Aprobador | Consultas necesarias |
 |-------------:|-----------|:--------------------:|
 | **1.900.000** (valor activo) | **Juan Peña** — CEO - Founder — 2.000.000 | EMP-2 … EMP-7 (6) |
 | 8.500 (comentado) | Óscar Peña — director financiero — 50.000 | EMP-2, EMP-3, EMP-4 (3) |
 
-### Flujo con ReAct
+#### Flujo con ReAct
 
 ```mermaid
 sequenceDiagram
@@ -100,7 +158,7 @@ Instrucciones clave de la variante B:
 - *"No inventes IDs: sácalos del campo managerId del resultado anterior."*
 - `stopWhen: stepCountIs(10)` como circuit breaker.
 
-### Variante A (sin ReAct)
+#### Variante A (sin ReAct)
 
 Recibe la ficha de Ana y la herramienta, **sin** `stopWhen` → un solo step: aunque llame a `getEmployee`, nunca ve el resultado. O inventa un aprobador o se detiene en EMP-2.
 
@@ -112,9 +170,9 @@ Recibe la ficha de Ana y la herramienta, **sin** `stopWhen` → un solo step: au
 
 ---
 
-## 4b · Clima en Ottawa (API real, desambiguación)
+### 4b · Clima en Ottawa (API real, desambiguación)
 
-### Escenario
+#### Escenario
 
 > *"¿Qué clima hace ahora mismo en Ottawa, Canadá? Dime la temperatura y las condiciones."*
 
@@ -127,7 +185,7 @@ Hay al menos ocho ciudades llamadas Ottawa. El geocodificador simulado (`GEO_DAT
 | 3 | **Ottawa** | **Ontario** | **Canadá** | **45.41** | **-75.70** | **1 017 449** |
 | 4 | Ottawa | Ohio | Estados Unidos | 41.02 | -84.04 | 4 398 |
 
-### Las 3 herramientas
+#### Las 3 herramientas
 
 | Herramienta | Entrada | Salida | Papel |
 |-------------|---------|--------|-------|
@@ -137,7 +195,7 @@ Hay al menos ocho ciudades llamadas Ottawa. El geocodificador simulado (`GEO_DAT
 
 > *"El dato correcto NO está al alcance de la primera acción. geocodeCity no acepta país: no hay forma de 'pedirlo bien' a la primera. Reintentar idéntico sería el anti-patrón."*
 
-### Flujo A vs B
+#### Flujo A vs B
 
 ```mermaid
 flowchart TD
@@ -153,7 +211,7 @@ flowchart TD
     WB --> XB["✅ Clima real de Ottawa, Ontario<br/>+ menciona la desambiguación"]
 ```
 
-### Secuencia de la variante B
+#### Secuencia de la variante B
 
 ```mermaid
 sequenceDiagram
@@ -183,9 +241,9 @@ sequenceDiagram
 
 ---
 
-## 4c · Detective (descartar hipótesis)
+### 4c · Detective (descartar hipótesis)
 
-### Escenario
+#### Escenario
 
 > *"Anoche robaron el diamante 'Estrella Polar' del Museo Central (incidente 'robo-museo'). ¿Quién fue y dónde está AHORA mismo para poder capturarlo?"*
 
@@ -205,11 +263,11 @@ sequenceDiagram
 | arkham | Celda 12 ocupada |
 | sector sur | Sin actividad en 5 días |
 
-### ✅ Respuesta correcta
+#### ✅ Respuesta correcta
 
 **Killer Frost**, escondida **ahora** en la planta frigorífica del **muelle 9**. Mister Freeze queda **descartado** (está en custodia en Arkham), Captain Cold también (no deja tarjetas).
 
-### Herramientas con "pensamiento" explícito
+#### Herramientas con "pensamiento" explícito
 
 Cada herramienta exige un campo `thought` en su entrada:
 
@@ -228,7 +286,7 @@ Así el **Pensamiento** de ReAct queda registrado de forma fiable, aunque el pro
 | `consultarExpediente` | `{ thought, alias }` | `Dossier` completo |
 | `consultarCamaras` | `{ thought, zona }` | Observación de la cámara |
 
-### El camino de la investigación
+#### El camino de la investigación
 
 ```mermaid
 flowchart TD
@@ -260,7 +318,7 @@ La salida incluye un **rastro ReAct** reconstruido desde `steps`:
   …
 ```
 
-### Juez programático: `auditAnswer`
+#### Juez programático: `auditAnswer`
 
 | Check | Verificación |
 |-------|--------------|
@@ -277,7 +335,7 @@ La salida incluye un **rastro ReAct** reconstruido desde `steps`:
 
 ---
 
-## Resumen de los tres laboratorios
+### Resumen de los tres laboratorios
 
 | | 4a Organigrama | 4b Ottawa | 4c Detective |
 |---|---|---|---|
@@ -287,7 +345,67 @@ La salida incluye un **rastro ReAct** reconstruido desde `steps`:
 | Lo que hay que observar | `approvalLimitUSD` vs importe | campo `warning` / país | estado `en custodia`, firma, cámaras |
 | Condición de cierre | límite ≥ importe o `managerId: null` | coordenadas correctas + clima | ubicación actual confirmada |
 
-## Ejercicios propuestos
+---
+
+## 7. Palabras clave del patrón
+
+### Conceptos
+
+| Término | Qué significa | Dónde está en el código |
+|---------|---------------|-------------------------|
+| **Ciclo ReAct** | Pensamiento → Acción → Observación → Pensamiento… | El bucle `generateText` + `tools` + `stopWhen` |
+| **Pensamiento (thought)** | Razonamiento previo a cada acción | Campo `thought` obligatorio en las tools del 4c |
+| **Acción** | Una llamada a herramienta | `getEmployee`, `geocodeCity`, `consultarExpediente`… |
+| **Observación** | El resultado de la acción, que se compara con lo pedido | El `warning` del 4b, el `status` del 4c |
+| **Hipótesis** | Explicación provisional que se verifica o se descarta | Mister Freeze → Killer Frost (4c) |
+| **Condición de cierre** | Regla explícita de cuándo se ha terminado | *"límite que CUBRA el importe"* (4a) |
+| **Acción correctiva** | Acción **distinta** tras detectar un error (no repetir la misma) | `listCityMatches` (4b) |
+| **Desambiguación** | Elegir la entidad correcta entre varias con el mismo nombre | Ottawa, Canadá vs Ottawa, Illinois |
+| **Circuit breaker** | Máximo de pasos para que el bucle no sea infinito | `stepCountIs(10)`, `isStepCount(MAX_STEPS)` |
+| **Rastro ReAct** | La traza Pensamiento / Acción / Observación reconstruida desde `steps` | Salida del 4c |
+
+### Frases clave que guían al modelo
+
+| Frase (literal del código) | Lab | Qué consigue |
+|----------------------------|:-:|--------------|
+| *"Trabaja en ciclos: consulta una ficha, compara el límite con el importe y decide si necesitas subir un nivel más."* | 4a | Activa el bucle pensar-actuar-observar |
+| *"CONDICIÓN DE CIERRE: solo has terminado cuando encuentres a alguien cuyo límite CUBRA el importe."* | 4a | Evita parar demasiado pronto |
+| *"Si llegas a alguien sin jefe (managerId null) y aún no alcanza, detente…"* | 4a | Salida de seguridad si no hay solución |
+| *"No inventes IDs: sácalos del campo managerId del resultado anterior."* | 4a | Cada acción se apoya en la observación previa |
+| *"ejecuta una acción, OBSERVA el resultado y comprueba que responde a lo que se pidió antes de continuar."* | 4b | El paso de observar, explícito |
+| *"LEE el campo \"warning\" del resultado. Si avisa de varias coincidencias, NO des por buena la que te dieron"* | 4b | Detecta el resultado válido pero equivocado |
+| *"Repetir la misma llamada no sirve de nada."* | 4b | Fuerza una acción correctiva distinta |
+| *"piensa, usa UNA herramienta, observa el resultado y vuelve a pensar."* | 4c | El ciclo ReAct en una frase |
+| *"No asumas nada que no hayas verificado con una herramienta."* | 4c | Evita la hipótesis obvia sin pruebas |
+| *"Si una observación contradice tu hipótesis, descártala y busca otra."* | 4c | Permite cambiar de rumbo |
+| *"Tu razonamiento ANTES de actuar: qué sabes hasta ahora, qué hipótesis tienes y por qué esta acción es la siguiente."* | 4c (`thought`) | Deja el pensamiento registrado |
+| *"Tu último mensaje debe ser la respuesta final, no un razonamiento suelto."* | 4a, 4b | Cierra con respuesta, no con un pensamiento |
+
+## 8. En código (AI SDK v7)
+
+```ts
+const { text, steps } = await generateText({
+  model,
+  prompt: QUESTION,
+  tools: reactTools,                      // las acciones posibles
+  stopWhen: isStepCount(MAX_STEPS),       // circuit breaker
+  instructions:
+    'Eres un detective. Resuelve el caso con el ciclo ReAct: ' +
+    'piensa, usa UNA herramienta, observa el resultado y vuelve a pensar. …',
+});
+```
+
+El SDK ya hace el bucle *modelo → tool → modelo*; lo que lo convierte en ReAct son las **instrucciones** (ciclo, observar, cierre) y el **límite de pasos**.
+
+## 9. Cuándo usarlo
+
+| ✅ Úsalo cuando | ❌ No hace falta cuando |
+|-----------------|-------------------------|
+| No sabes cuántos pasos harán falta | Basta una consulta → [Tool use](./01-tool-use.md) |
+| Un resultado puede ser engañoso y hay que verificarlo | Los pasos se conocen de antemano → [Planning](./02-planning.md) / [Plan-and-Execute](./06-plan-and-execute.md) |
+| Hay que poder descartar hipótesis a mitad de camino | Importa más el coste que la adaptabilidad |
+
+## 10. Ejercicios propuestos
 
 1. **4a:** cambia `AMOUNT_USD` a 3.000.000 → nadie puede aprobarlo. ¿Respeta el modelo la salida "no aprobable internamente"?
 2. **4a:** baja `stepCountIs(10)` a `3`. ¿Qué responde cuando el circuit breaker corta el bucle?
