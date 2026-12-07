@@ -12,6 +12,8 @@
 | **Tool / herramienta** | Función que el modelo puede invocar. Se define con `tool({ description, inputSchema, execute })`. | 01, 04, 06–11 |
 | **Tool call** | La petición del modelo de ejecutar una herramienta con ciertos argumentos. | Traza `TOOL →` |
 | **Tool result** | Lo que devolvió `execute`, que se envía de vuelta al modelo. | Traza `RESULT ←` |
+| **LangChain** | Framework alternativo al AI SDK para trabajar con LLMs. En el proyecto solo se usa `ChatAnthropic` (`@langchain/anthropic`) como configuración de modelo alternativa; no es compatible con `generateText`. | `selected-model-langchain.ts`, opción `0b` |
+| **`invoke`** | Método de LangChain para hacer una llamada al modelo: `await langchainModel.invoke('...')`. Devuelve un mensaje con `.text` y `.usage_metadata`. | `get-message-langchain.ts` |
 | **`instructions`** | Mensaje de sistema en AI SDK v7 (reemplaza a `system`). Define rol y reglas. | Todos |
 | **`stopWhen` / circuit breaker** | Límite de pasos (`stepCountIs(n)` / `isStepCount(n)`) para que un bucle de herramientas no sea infinito ni arruine el presupuesto. | 01, 04, 06–11 |
 | **Salida estructurada** | `output: Output.object({ schema })`: el modelo devuelve JSON validado por Zod; se lee en `result.output`. | 02, 03, 06, 08, 09, 10 |

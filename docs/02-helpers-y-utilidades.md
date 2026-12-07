@@ -46,6 +46,41 @@ flowchart LR
 
 ---
 
+## `selected-model-langchain.ts` — modelo alternativo con LangChain
+
+Segunda configuración de modelo, **independiente** de `selected-model.ts`, para probar otro modelo con [LangChain](https://js.langchain.com) sin tocar la principal.
+
+```ts
+// src/helpers/selected-model-langchain.ts
+import { ChatAnthropic } from '@langchain/anthropic';
+
+// Usa la misma variable de entorno ANTHROPIC_API_KEY del .env
+export const langchainModel = new ChatAnthropic({
+  model: 'claude-sonnet-5-5',
+});
+```
+
+| | `selected-model.ts` | `selected-model-langchain.ts` |
+|---|---|---|
+| Paquetes | `ai` + `@ai-sdk/*` | `@langchain/anthropic` + `@langchain/core` |
+| Export | `model` | `langchainModel` |
+| Se llama con | `generateText({ model, ... })` | `langchainModel.invoke('...')` |
+| En el barrel `index.ts` | ✅ Sí | ❌ No (importar por ruta directa) |
+| Compatible con `createTracer` / patrones | ✅ Sí | ❌ No |
+
+```mermaid
+flowchart LR
+    ENV[".env<br/>ANTHROPIC_API_KEY"] --> LC["new ChatAnthropic(...)"]
+    LC --> LM["export const langchainModel"]
+    LM -->|"import() dinámico"| A0B["get-message-langchain.ts<br/>(opción 0b)"]
+```
+
+- **Por qué no está en el barrel:** `ChatAnthropic` se crea al importar el archivo y falla si falta `ANTHROPIC_API_KEY`. Como todos los patrones importan `helpers/index.js`, meterlo ahí rompería el proyecto para quien use otro proveedor.
+- **Por qué los patrones no lo usan:** un modelo de LangChain no es un `LanguageModel` del AI SDK; `generateText` no lo acepta.
+- **Sin `temperature`:** la API respondió `temperature: Extra inputs are not permitted` al pasar `temperature: 0`.
+
+---
+
 ## `create-tracer.ts` — traza y contador de coste
 
 `createTracer(label)` devuelve un objeto con dos funciones:
@@ -124,6 +159,15 @@ Pide al modelo que responda `"OK, todo listo!"`. Tres variantes:
 | `getMessageFromModel()` | Llamada mínima | No |
 | `getMessageFromModelWithTrace()` | Traza + `console.table(summary)` | **Sí, opción `0`** |
 | `getMessageFromModelFailSafe()` | `try/catch` con diagnóstico por tipo de error | No |
+
+## `actions/get-message-langchain.ts` — verificación con LangChain
+
+`getMessageFromLangChain()` (opción **`0b`** del menú) carga `langchainModel` con `import()` dinámico, le pide `"OK, todo listo!"` con `.invoke()` e imprime:
+
+- la respuesta (`response.text`) en verde;
+- un `console.table` con `modelo`, `inputTokens`, `outputTokens` y `totalTokens`, sacados de `response.usage_metadata`.
+
+Si algo falla (API key ausente, modelo retirado, parámetro no permitido), un `try/catch` imprime el error completo y una pista sobre `ANTHROPIC_API_KEY` y el archivo del modelo.
 
 ### Diagnóstico de errores (`FailSafe`)
 

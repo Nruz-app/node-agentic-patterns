@@ -17,13 +17,14 @@ Cada patrón es un **laboratorio**: ejecuta la misma tarea **sin** el patrón y 
 - [AI SDK](https://www.npmjs.com/package/ai) v7
 - [Zod](https://www.npmjs.com/package/zod)
 - Proveedores intercambiables: Anthropic, Groq, OpenAI, Google y Ollama (`@ai-sdk/*`)
+- [LangChain](https://js.langchain.com) (`@langchain/anthropic` + `@langchain/core`) como configuración de modelo **alternativa** (ver [Alternativa: LangChain](#alternativa-langchain-chatanthropic))
 
 ### Levantar proyecto
 
 1. Clonar el `.env.template` y renombrarlo a `.env`
 2. Llenar las variables de entorno (solo la API key del proveedor que vayas a usar)
 3. Instalar las dependencias `npm install`
-4. Probar la conexión con el modelo `npm run dev -- 0`
+4. Probar la conexión con el modelo `npm run dev -- 0` (opcional: `npm run dev -- 0b` prueba la configuración alternativa con LangChain)
 5. Ejecutar el proyecto `npm run dev`
 6. Elegir en el menú de la terminal el patrón a ejecutar (o pasarlo directo: `npm run dev -- 2`). Para agregar un patrón nuevo, añadirlo al objeto `OPTIONS` en `main.ts`
 
@@ -126,10 +127,12 @@ agentic-patterns/
 └── src/
     ├── main.ts                    ← menú interactivo (OPTIONS)
     ├── actions/
-    │   └── get-message-model.ts   ← verificación de conexión
+    │   ├── get-message-model.ts   ← verificación de conexión (AI SDK, opción 0)
+    │   └── get-message-langchain.ts ← verificación de conexión (LangChain, opción 0b)
     ├── helpers/
     │   ├── index.ts               ← barrel de helpers
-    │   ├── selected-model.ts      ← único lugar donde se elige el modelo
+    │   ├── selected-model.ts      ← único lugar donde se elige el modelo (AI SDK)
+    │   ├── selected-model-langchain.ts ← modelo alternativo con LangChain (fuera del barrel)
     │   ├── create-tracer.ts       ← traza de pasos y conteo de tokens
     │   └── string-colors.ts       ← 'texto'.green / .yellow / .blue …
     └── patterns/
@@ -168,6 +171,59 @@ Todo el código importa `model` desde `src/helpers/index.js`. Para cambiar de pr
 | OpenAI | `@ai-sdk/openai` | `OPENAI_API_KEY` |
 | Google | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` |
 | Ollama (local) | `ollama-ai-provider-v2` | — (requiere `ollama serve`) |
+
+### Alternativa: LangChain (`ChatAnthropic`)
+
+Además de la configuración principal (AI SDK), el proyecto incluye una **segunda configuración de modelo, independiente**, basada en [LangChain](https://js.langchain.com). Sirve para probar otro modelo (o la API de LangChain) **sin tocar** `selected-model.ts`.
+
+| | Configuración principal | Alternativa LangChain |
+|---|---|---|
+| Archivo | `src/helpers/selected-model.ts` | `src/helpers/selected-model-langchain.ts` |
+| Librería | `ai` + `@ai-sdk/anthropic` | `@langchain/anthropic` + `@langchain/core` |
+| Export | `model` | `langchainModel` |
+| Modelo | `claude-haiku-4-5` | `claude-sonnet-5-5` |
+| Cómo se llama | `generateText({ model, ... })` | `await langchainModel.invoke('...')` |
+| Importar desde | `helpers/index.js` (barrel) | `helpers/selected-model-langchain.js` (ruta directa) |
+| Prueba de conexión | `npm run dev -- 0` | `npm run dev -- 0b` |
+| La usan los patrones | ✅ Sí | ❌ No |
+
+**Instalación** (ya incluida en `package.json`, basta `npm install`):
+
+```bash
+npm i @langchain/anthropic @langchain/core
+```
+
+**Configuración** (`src/helpers/selected-model-langchain.ts`):
+
+```ts
+import { ChatAnthropic } from '@langchain/anthropic';
+
+// Usa la misma variable de entorno ANTHROPIC_API_KEY del .env
+export const langchainModel = new ChatAnthropic({
+  model: 'claude-sonnet-5-5',
+});
+```
+
+Para probar otro modelo, cambia el valor de `model` y ejecuta `npm run dev -- 0b`.
+
+**Uso en código:**
+
+```ts
+import { langchainModel } from '../helpers/selected-model-langchain.js';
+
+const respuesta = await langchainModel.invoke('Hola');
+console.log(respuesta.text);            // texto de la respuesta
+console.log(respuesta.usage_metadata);  // { input_tokens, output_tokens, total_tokens }
+```
+
+**Prueba de conexión** (`src/actions/get-message-langchain.ts`, opción `0b` del menú): pide `"OK, todo listo!"` e imprime la respuesta y una tabla con `modelo`, `inputTokens`, `outputTokens` y `totalTokens`. Si falla, muestra el error y una pista sobre `ANTHROPIC_API_KEY`.
+
+**A tener en cuenta:**
+
+- **Los patrones no la usan.** Un `ChatAnthropic` de LangChain no es un modelo del AI SDK: no se puede pasar a `generateText`, ni usar con `createTracer` u `onStepEnd`. Todos los laboratorios siguen con `model` de `selected-model.ts`.
+- **No está en el barrel `helpers/index.ts`, y es a propósito.** `ChatAnthropic` se crea al importar el archivo y falla si falta `ANTHROPIC_API_KEY`; si estuviera en el barrel, rompería todos los patrones para quien use Groq, OpenAI, etc. Por eso el menú la carga con `import()` dinámico solo al elegir `0b`.
+- **No añadas `temperature`.** La API rechazó `temperature: 0` con el error `temperature: Extra inputs are not permitted` (visto con `claude-sonnet-4-5`).
+- **Los modelos se retiran.** `claude-sonnet-4-5` se retiró el 30/11/2026 y devuelve `404 not_found_error`. Si ves ese error, actualiza el identificador del modelo.
 
 Variable opcional: `AI_MAX_CHARS` (por defecto `150`) controla cuántos caracteres muestra la traza por línea.
 

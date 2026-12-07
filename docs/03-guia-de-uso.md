@@ -21,6 +21,9 @@ npm install
 
 # 4. Probar la conexión (opción 0 del menú)
 npm run dev -- 0
+
+# (Opcional) Probar la configuración alternativa con LangChain
+npm run dev -- 0b
 ```
 
 ### Variables de entorno (`.env`)
@@ -29,8 +32,9 @@ npm run dev -- 0
 |----------|--------|------------------|
 | `GROQ_API_KEY` | Proveedor Groq | https://console.groq.com/keys |
 | `OPENAI_API_KEY` | Proveedor OpenAI | https://platform.openai.com/account/api-keys |
-| `ANTHROPIC_API_KEY` | Proveedor Anthropic (activo por defecto) | https://platform.claude.com/settings/workspaces/default/keys |
+| `ANTHROPIC_API_KEY` | Proveedor Anthropic (activo por defecto) y configuración alternativa LangChain (`0b`) | https://platform.claude.com/settings/workspaces/default/keys |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Proveedor Google | https://aistudio.google.com/api-keys |
+| `RAWG_API_KEY` | Solo el patrón 10 (Parallelization) | https://rawg.io/apidocs |
 | `AI_MAX_CHARS` | Opcional: largo máximo de cada línea de traza (por defecto 150) | — |
 
 ## 3. Comandos
@@ -38,7 +42,7 @@ npm run dev -- 0
 | Comando | Qué hace |
 |---------|----------|
 | `npm run dev` | Ejecuta `src/main.ts` con `tsx`, cargando `.env`. Muestra el menú. |
-| `npm run dev -- <opción>` | Ejecuta directamente la opción (`1`, `2`, `3`, `4a`, `4b`, `4c`, `5`, `6`, `0`). |
+| `npm run dev -- <opción>` | Ejecuta directamente la opción (`1`, `2`, `3`, `4a`, `4b`, `4c`, `5`…`11`, `0`, `0b`). |
 | `npm run watch` | Igual que `dev`, recargando al guardar. |
 | `npm run build` | Compila con `tsc` a `dist/` (sirve como **verificación de tipos**). |
 | `npm start` | Ejecuta `dist/main.js` (tras `build`). |
@@ -55,7 +59,13 @@ Patrones disponibles:
   4c) ReAct — detective (descartar hipótesis)
   5) Prompt chaining — anuncio de 280 caracteres (gate + reintentos)
   6) Plan-and-Execute — plan completo, ejecución por código
+  7) CodeAct — el modelo escribe código en vez de JSON (node:vm)
+  8) Routing — centralita: clasificar y transferir una sola vez
+  9) Orchestrator-Workers — una llamada, tres departamentos
+  10) Parallelization — plan + fan-out + integración (API RAWG)
+  11) Human-in-the-loop — aprobación condicional de reembolsos (interactivo)
   0) Probar conexión con el modelo
+  0b) Probar conexión con el modelo (LangChain · ChatAnthropic)
 
 ¿Qué patrón quieres ejecutar?
 ```
@@ -70,7 +80,13 @@ Patrones disponibles:
 | `4c` | `src/patterns/04-reAct/reAct-detective.ts` | `reActDetectiveMain()` |
 | `5` | `src/patterns/05-prompt-chaining/prompt-chaining.ts` | `promptChainingMain()` |
 | `6` | `src/patterns/06-plan-and-execute/plan-execute.ts` | `planAndExecuteMain()` |
+| `7` | `src/patterns/07-code-act/code-act.ts` | `codeActMain()` |
+| `8` | `src/patterns/08-routing/multi-routing.ts` | `routingMain()` |
+| `9` | `src/patterns/09-orchestrator/orchestrator.ts` | `orchestratorWorkersMain()` |
+| `10` | `src/patterns/10-parallelization/parallelization.ts` | `parallelizationMain()` |
+| `11` | `src/patterns/11-human-loop/human-loop.ts` | `humanInTheLoopMain()` |
 | `0` | `src/actions/get-message-model.ts` | `getMessageFromModelWithTrace()` |
+| `0b` | `src/actions/get-message-langchain.ts` | `getMessageFromLangChain()` |
 
 ## 5. Cómo leer la salida
 
@@ -95,6 +111,20 @@ export const model = groq('openai/gpt-oss-120b');
 ```
 
 Y asegúrate de que la variable de entorno correspondiente esté en `.env`.
+
+### Alternativa: probar otro modelo con LangChain
+
+Sin tocar `selected-model.ts`, puedes probar otro modelo con LangChain en `src/helpers/selected-model-langchain.ts`:
+
+```ts
+import { ChatAnthropic } from '@langchain/anthropic';
+
+export const langchainModel = new ChatAnthropic({
+  model: 'claude-sonnet-5-5', // cámbialo por el modelo que quieras probar
+});
+```
+
+Pruébalo con `npm run dev -- 0b`. Usa la misma `ANTHROPIC_API_KEY`. **Los patrones no usan esta configuración**: un modelo de LangChain no se puede pasar a `generateText`. Detalle en [Helpers](./02-helpers-y-utilidades.md#selected-model-langchaints--modelo-alternativo-con-langchain).
 
 > 💡 Ejecutar el mismo laboratorio con modelos distintos es uno de los mejores ejercicios del curso: los modelos pequeños fallan más en las variantes "sin patrón", y el patrón cierra la brecha.
 
@@ -162,6 +192,8 @@ Entrada en `main.ts`:
 | `429` | Rate limit | Espera, o cambia a un modelo más pequeño |
 | `404` | Identificador de modelo inválido | Revisa `selected-model.ts` |
 | `ECONNREFUSED` | Ollama no está corriendo | `ollama serve` |
+| `0b`: `model: … was not found. It was retired on …` | El modelo de LangChain fue retirado | Cambia `model` en `selected-model-langchain.ts` |
+| `0b`: `temperature: Extra inputs are not permitted` | Se pasó `temperature` al `ChatAnthropic` | Quita `temperature` de la configuración |
 | `Cannot find module '.../xxx.js'` | Falta `.js` o mayúsculas incorrectas en la ruta | Corrige el import |
 | `Opción no válida: "x"` | La clave no existe en `OPTIONS` | Usa una de las del menú |
 | 4b sin clima | Sin internet / Open-Meteo caído | La tool devuelve `{ error }`; reintenta |

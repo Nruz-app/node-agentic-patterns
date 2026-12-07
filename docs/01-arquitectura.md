@@ -14,10 +14,12 @@ agentic-patterns/
 └── src/
     ├── main.ts                   ← punto de entrada: menú interactivo
     ├── actions/
-    │   └── get-message-model.ts  ← verificación de conexión con el modelo
+    │   ├── get-message-model.ts  ← verificación de conexión con el modelo (opción 0)
+    │   └── get-message-langchain.ts ← verificación con LangChain (opción 0b)
     ├── helpers/
     │   ├── index.ts              ← barrel: re-exporta los tres helpers
-    │   ├── selected-model.ts     ← el ÚNICO lugar donde se elige proveedor/modelo
+    │   ├── selected-model.ts     ← el ÚNICO lugar donde se elige proveedor/modelo (AI SDK)
+    │   ├── selected-model-langchain.ts ← modelo alternativo con LangChain (NO está en el barrel)
     │   ├── create-tracer.ts      ← traza de pasos + contador de tokens
     │   └── string-colors.ts      ← 'texto'.green / .yellow / .blue / .red / .purple
     └── patterns/

@@ -98,6 +98,13 @@ const OPTIONS: Record<string, Option> = {
         await import('./actions/get-message-model.js')
       ).getMessageFromModelWithTrace(),
   },
+  '0b': {
+    label: 'Probar conexión con el modelo (LangChain · ChatAnthropic)',
+    run: async () =>
+      (
+        await import('./actions/get-message-langchain.js')
+      ).getMessageFromLangChain(),
+  },
 };
 
 console.clear();
